@@ -1,0 +1,277 @@
+<!-- src/main/resources/static/demo.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Système de Réservation d'Hôtel - Démonstration</title>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .hotel-card { border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .room-card { background: #f9f9f9; padding: 10px; margin: 5px 0; border-radius: 3px; }
+        .room-image { max-width: 200px; margin-top: 5px; border-radius: 3px; }
+        .success { color: green; padding: 10px; background: #f0fff0; border-radius: 3px; }
+        .error { color: red; padding: 10px; background: #fff0f0; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>🏨 Système de Réservation d'Hôtel - Démonstration</h1>
+
+    <div class="section">
+        <h2>1. Tests API REST</h2>
+		<button onclick="testConnection()">Tester la connexion</button>
+        <button onclick="testGetHotels()">Obtenir tous les hôtels</button>
+        <button onclick="testSearchHotels()">Rechercher des hôtels (avec images)</button>
+		<button onclick="testMinimal()">Test réservation minimal</button>
+        <button onclick="testMakeReservation()">Créer une réservation</button>
+        <button onclick="testGetReservations()">Voir les réservations</button>
+        <div id="restResult"></div>
+    </div>
+
+    <div class="section">
+        <h2>2. Services SOAP</h2>
+        <p>WSDL: <a href="/ws/hotelServices.wsdl" target="_blank">/ws/hotelServices.wsdl</a></p>
+        <p>Endpoint SOAP: /ws</p>
+    </div>
+
+    <div class="section">
+        <h2>3. Service d'Images</h2>
+        <button onclick="testImageService()">Tester le service d'images</button>
+        <div id="imageResult"></div>
+    </div>
+
+    <script>
+        async function testGetHotels() {
+            try {
+                const response = await fetch('/api/hotels');
+                const data = await response.json();
+                displayHotelsWithImages(data, "Tous les hôtels");
+            } catch (error) {
+                document.getElementById('restResult').innerHTML = '<div class="error">Erreur: ' + error + '</div>';
+            }
+        }
+
+        async function testSearchHotels() {
+            try {
+                const response = await fetch('/api/hotels/search?city=Paris&checkIn=2024-01-15&checkOut=2024-01-20&peopleCount=2');
+                const data = await response.json();
+                displayHotelsWithImages(data, "Résultats de recherche");
+            } catch (error) {
+                document.getElementById('restResult').innerHTML = '<div class="error">Erreur: ' + error + '</div>';
+            }
+        }
+
+        // Fonction unifiée pour afficher les hôtels avec images
+        function displayHotelsWithImages(hotels, title) {
+            if (!hotels || hotels.length === 0) {
+                document.getElementById('restResult').innerHTML = '<div>Aucun hôtel trouvé</div>';
+                return;
+            }
+
+            let resultHTML = `<h3>${title} (${hotels.length} hôtels)</h3>`;
+            
+            hotels.forEach(hotel => {
+                resultHTML += `
+                <div class="hotel-card">
+                    <h4>🏨 ${hotel.name} - ${'⭐'.repeat(hotel.starRating)} ${hotel.starRating} étoiles</h4>
+                    <p>📍 ${hotel.address.street}, ${hotel.address.city}</p>
+                    <p><strong>Chambres disponibles (${hotel.rooms.length}):</strong></p>
+                `;
+                
+                hotel.rooms.forEach(room => {
+                    resultHTML += `
+                    <div class="room-card">
+                        <div>
+                            <strong>${room.type}</strong> - 
+                            🛏️ ${room.bedCount} lit(s) - 
+                            💰 €${room.basePrice}/nuit
+                        </div>
+                        ${room.imageUrl ? 
+                            `<img src="${room.imageUrl}" alt="${room.type}" class="room-image" 
+                                  onerror="this.src='/images/default-room.jpg'">` : 
+                            '<div>Image non disponible</div>'
+                        }
+                    </div>`;
+                });
+                
+                resultHTML += `</div>`;
+            });
+            
+            document.getElementById('restResult').innerHTML = resultHTML;
+        }
+
+        async function testMakeReservation() {
+            try {
+                const reservationData = {
+                    hotelId: 1,
+                    roomId: 2,
+                    checkIn: "2027-01-15",
+                    checkOut: "2027-01-20",
+                    client: {
+                        firstName: "Jean",
+                        lastName: "Dupont",
+                        email: "jean.dupont@example.com",
+                        creditCard: {
+                            cardNumber: "4111111111111111",
+                            cardHolder: "Jean Dupont",
+                            expiryDate: "12/25",
+                            cvv: "123"
+                        }
+                    }
+                };
+				
+				console.log("🟡 1. Préparation des données:", reservationData);
+
+                const response = await fetch('/api/hotels/reserve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json',
+					                'Accept': 'application/json' 
+					},
+                    body: JSON.stringify(reservationData)
+                });
+                
+				console.log("🟡 2. Réponse reçue, status:", response.status);
+		        console.log("🟡 3. Headers:", response.headers);
+		        
+		        if (!response.ok) {
+		            console.log("🔴 4. Erreur HTTP:", response.status);
+		            const errorText = await response.text();
+		            console.log("🔴 5. Contenu de l'erreur:", errorText);
+		            throw new Error(`HTTP ${response.status}: ${errorText}`);
+		        }
+		        
+		        console.log("🟢 4. Réponse OK, lecture du JSON...");
+				
+                const data = await response.json();
+				console.log("🟢 5. Données JSON:", data);
+				
+                document.getElementById('restResult').innerHTML = `
+					<div class="success">
+		                <h3>✅ Réservation réussie!</h3>
+		                <pre>${JSON.stringify(data, null, 2)}</pre>
+		            </div>
+                `;
+            } catch (error) {
+				console.error("🔴 ERREUR COMPLÈTE:", error);
+                document.getElementById('restResult').innerHTML = '<div class="error">Erreur: ' + error + '</div>';
+            }
+        }
+
+		// Test de connexion basique
+		async function testConnection() {
+		    try {
+		        console.log("🔍 Test de connexion...");
+		        const response = await fetch('/api/hotels');
+		        console.log("🔍 Status connexion:", response.status);
+		        console.log("🔍 Headers connexion:", response.headers);
+		        
+		        if (response.ok) {
+		            document.getElementById('restResult').innerHTML = `
+		                <div class="success">
+		                    <h3>✅ Connexion OK</h3>
+		                    <p>Le serveur répond correctement</p>
+		                </div>
+		            `;
+		        } else {
+		            throw new Error(`Connexion échouée: ${response.status}`);
+		        }
+		    } catch (error) {
+		        document.getElementById('restResult').innerHTML = `
+		            <div class="error">
+		                <h3>❌ Problème de connexion</h3>
+		                <p>${error.message}</p>
+		            </div>
+		        `;
+		    }
+		}
+
+		// Test avec des données minimales
+		async function testMinimal() {
+		    try {
+		        const minimalData = {
+		            hotelId: 1,
+		            roomId: 1,
+		            checkIn: "2024-01-15",
+		            checkOut: "2024-01-16",
+		            client: {
+		                firstName: "Minimal",
+		                lastName: "Test"
+		            }
+		        };
+
+		        console.log("🔍 Données minimales:", minimalData);
+		        
+		        const response = await fetch('/api/hotels/reserve', {
+		            method: 'POST',
+		            headers: { 'Content-Type': 'application/json' },
+		            body: JSON.stringify(minimalData)
+		        });
+		        
+		        console.log("🔍 Réponse minimal:", response.status);
+		        const text = await response.text();
+		        console.log("🔍 Contenu minimal:", text);
+		        
+		        document.getElementById('restResult').innerHTML = `
+		            <div>
+		                <h3>Test Minimal</h3>
+		                <p><strong>Status:</strong> ${response.status}</p>
+		                <p><strong>Contenu:</strong> ${text}</p>
+		            </div>
+		        `;
+		        
+		    } catch (error) {
+		        document.getElementById('restResult').innerHTML = `
+		            <div class="error">
+		                <h3>Erreur Test Minimal</h3>
+		                <p>${error.message}</p>
+		            </div>
+		        `;
+		    }
+		}
+		
+        async function testGetReservations() {
+            try {
+                const response = await fetch('/api/hotels/reservations');
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    document.getElementById('restResult').innerHTML = '<div>Aucune réservation</div>';
+                    return;
+                }
+                
+                let resultHTML = '<h3>Toutes les réservations</h3>';
+                data.forEach(reservation => {
+                    resultHTML += `
+                    <div class="hotel-card">
+                        <h4>📋 ${reservation.reservationNumber}</h4>
+                        <p><strong>Client:</strong> ${reservation.client.firstName} ${reservation.client.lastName}</p>
+                        <p><strong>Hôtel:</strong> ${reservation.hotel.name}</p>
+                        <p><strong>Chambre:</strong> ${reservation.room.type}</p>
+                        <p><strong>Dates:</strong> ${reservation.checkInDate} au ${reservation.checkOutDate}</p>
+                        <p><strong>Prix total:</strong> €${reservation.totalPrice}</p>
+                    </div>`;
+                });
+                
+                document.getElementById('restResult').innerHTML = resultHTML;
+            } catch (error) {
+                document.getElementById('restResult').innerHTML = '<div class="error">Erreur: ' + error + '</div>';
+            }
+        }
+
+        function testImageService() {
+            const img = document.createElement('img');
+            img.src = '/images/default-room.jpg';
+            img.alt = 'Image de chambre par défaut';
+            img.style.maxWidth = '300px';
+            img.onerror = function() {
+                this.src = 'https://via.placeholder.com/300x200/4A90E2/FFFFFF?text=Chambre+Par+Défaut';
+            };
+            document.getElementById('imageResult').innerHTML = '';
+            document.getElementById('imageResult').appendChild(img);
+        }
+    </script>
+</body>
+</html>

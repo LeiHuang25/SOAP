@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://example.org/hotel"
+           targetNamespace="http://example.org/hotel"
+           elementFormDefault="qualified">
+
+    <!-- Availability Request -->
+    <xs:element name="AvailabilityRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="agencyId" type="xs:string"/>
+                <xs:element name="agencyPassword" type="xs:string"/>
+                <xs:element name="checkIn" type="xs:string"/>
+                <xs:element name="checkOut" type="xs:string"/>
+                <xs:element name="peopleCount" type="xs:int"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Availability Response -->
+    <xs:element name="AvailabilityResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="status" type="xs:string"/>
+                <xs:element name="offer" type="tns:Offer" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Offer Type -->
+    <xs:complexType name="Offer">
+        <xs:sequence>
+            <xs:element name="offerId" type="xs:long"/>
+            <xs:element name="roomType" type="xs:string"/>
+            <xs:element name="bedCount" type="xs:int"/>
+            <xs:element name="availableDate" type="xs:string"/>
+            <xs:element name="price" type="xs:double"/>
+            <xs:element name="hotelName" type="xs:string"/>
+            <xs:element name="imageUrl" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Reservation Request -->
+    <xs:element name="ReservationRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="agencyId" type="xs:string"/>
+                <xs:element name="agencyLogin" type="xs:string"/>
+                <xs:element name="agencyPassword" type="xs:string"/>
+                <xs:element name="offerId" type="xs:long"/>
+                <xs:element name="checkIn" type="xs:string"/>
+                <xs:element name="checkOut" type="xs:string"/>
+                <xs:element name="clientInfo" type="tns:ClientInfo"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Client Info -->
+    <xs:complexType name="ClientInfo">
+        <xs:sequence>
+            <xs:element name="firstName" type="xs:string"/>
+            <xs:element name="lastName" type="xs:string"/>
+            <xs:element name="email" type="xs:string"/>
+            <xs:element name="creditCardNumber" type="xs:string"/>
+            <xs:element name="cardHolder" type="xs:string"/>
+            <xs:element name="expiryDate" type="xs:string"/>
+            <xs:element name="cvv" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Reservation Response -->
+    <xs:element name="ReservationResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="status" type="xs:string"/>
+                <xs:element name="reservationReference" type="xs:string" minOccurs="0"/>
+                <xs:element name="message" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+</xs:schema>
